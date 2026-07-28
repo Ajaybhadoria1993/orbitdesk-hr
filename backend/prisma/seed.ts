@@ -65,10 +65,30 @@ const roleDefinitions = [
 ] as const;
 
 const demoUsers = [
-  { roleKey: "SUPER_ADMIN", email: "admin@orbitdesk.test", firstName: "Aarav", lastName: "Sharma" },
-  { roleKey: "HR_ADMIN", email: "hr@orbitdesk.test", firstName: "Meera", lastName: "Iyer" },
-  { roleKey: "MANAGER", email: "manager@orbitdesk.test", firstName: "Daniel", lastName: "Wilson" },
-  { roleKey: "EMPLOYEE", email: "employee@orbitdesk.test", firstName: "Ananya", lastName: "Patel" },
+  {
+    roleKey: "SUPER_ADMIN",
+    email: "admin@orbitdesk.test",
+    firstName: "Aarav",
+    lastName: "Sharma",
+  },
+  {
+    roleKey: "HR_ADMIN",
+    email: "hr@orbitdesk.test",
+    firstName: "Meera",
+    lastName: "Iyer",
+  },
+  {
+    roleKey: "MANAGER",
+    email: "manager@orbitdesk.test",
+    firstName: "Daniel",
+    lastName: "Wilson",
+  },
+  {
+    roleKey: "EMPLOYEE",
+    email: "employee@orbitdesk.test",
+    firstName: "Ananya",
+    lastName: "Patel",
+  },
 ] as const;
 
 async function main() {
@@ -144,6 +164,154 @@ async function main() {
         passwordHash,
         firstName: demoUser.firstName,
         lastName: demoUser.lastName,
+      },
+    });
+  }
+
+  const departmentSeeds = [
+    {
+      name: "People & Culture",
+      code: "P&C",
+      designations: ["HR Director", "People Operations Partner"],
+    },
+    {
+      name: "Engineering",
+      code: "ENG",
+      designations: [
+        "Engineering Manager",
+        "Senior Software Engineer",
+        "Software Engineer",
+      ],
+    },
+    {
+      name: "Product & Design",
+      code: "PD",
+      designations: ["Product Manager", "Product Designer"],
+    },
+    {
+      name: "Revenue",
+      code: "REV",
+      designations: ["Sales Manager", "Account Executive"],
+    },
+  ];
+  const designationByName = new Map<string, string>();
+  for (const item of departmentSeeds) {
+    const department = await prisma.department.upsert({
+      where: { companyId_code: { companyId: company.id, code: item.code } },
+      update: { name: item.name, deletedAt: null },
+      create: { companyId: company.id, name: item.name, code: item.code },
+    });
+    for (const name of item.designations) {
+      const designation = await prisma.designation.upsert({
+        where: {
+          companyId_departmentId_name: {
+            companyId: company.id,
+            departmentId: department.id,
+            name,
+          },
+        },
+        update: { deletedAt: null },
+        create: { companyId: company.id, departmentId: department.id, name },
+      });
+      designationByName.set(name, designation.id);
+    }
+  }
+
+  const employeeSeeds = [
+    {
+      employeeCode: "OD-1001",
+      firstName: "Aarav",
+      lastName: "Sharma",
+      workEmail: "aarav.sharma@orbitdesk.test",
+      department: "People & Culture",
+      designation: "HR Director",
+      location: "Bengaluru",
+      avatarKey: "aurora",
+      avatarColor: "#06b6d4",
+    },
+    {
+      employeeCode: "OD-1002",
+      firstName: "Meera",
+      lastName: "Iyer",
+      workEmail: "meera.iyer@orbitdesk.test",
+      department: "People & Culture",
+      designation: "People Operations Partner",
+      location: "Mumbai",
+      avatarKey: "nova",
+      avatarColor: "#8b5cf6",
+    },
+    {
+      employeeCode: "OD-1003",
+      firstName: "Daniel",
+      lastName: "Wilson",
+      workEmail: "daniel.wilson@orbitdesk.test",
+      department: "Engineering",
+      designation: "Engineering Manager",
+      location: "Remote",
+      avatarKey: "cosmo",
+      avatarColor: "#f97316",
+    },
+    {
+      employeeCode: "OD-1004",
+      firstName: "Ananya",
+      lastName: "Patel",
+      workEmail: "ananya.patel@orbitdesk.test",
+      department: "Product & Design",
+      designation: "Product Designer",
+      location: "Pune",
+      avatarKey: null,
+      avatarColor: "#10b981",
+    },
+    {
+      employeeCode: "OD-1005",
+      firstName: "Kabir",
+      lastName: "Mehta",
+      workEmail: "kabir.mehta@orbitdesk.test",
+      department: "Engineering",
+      designation: "Senior Software Engineer",
+      location: "Hyderabad",
+      avatarKey: "pixel",
+      avatarColor: "#ec4899",
+    },
+  ];
+  const departmentRecords = await prisma.department.findMany({
+    where: { companyId: company.id },
+  });
+  for (const employee of employeeSeeds) {
+    const departmentId = departmentRecords.find(
+      (department) => department.name === employee.department,
+    )!.id;
+    await prisma.employee.upsert({
+      where: {
+        companyId_employeeCode: {
+          companyId: company.id,
+          employeeCode: employee.employeeCode,
+        },
+      },
+      update: {
+        firstName: employee.firstName,
+        lastName: employee.lastName,
+        workEmail: employee.workEmail,
+        departmentId,
+        designationId: designationByName.get(employee.designation)!,
+        location: employee.location,
+        deletedAt: null,
+      },
+      create: {
+        companyId: company.id,
+        employeeCode: employee.employeeCode,
+        firstName: employee.firstName,
+        lastName: employee.lastName,
+        workEmail: employee.workEmail,
+        departmentId,
+        designationId: designationByName.get(employee.designation)!,
+        joiningDate: new Date("2025-04-01"),
+        employmentType: "FULL_TIME",
+        status: "ACTIVE",
+        location: employee.location,
+        avatarType: employee.avatarKey ? "PRESET" : "INITIALS",
+        avatarKey: employee.avatarKey,
+        avatarColor: employee.avatarColor,
       },
     });
   }

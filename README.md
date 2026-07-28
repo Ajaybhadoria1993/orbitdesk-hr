@@ -31,12 +31,12 @@ Phase 2 and are now available.
 
 Demo accounts all use password `demo123`:
 
-| Role | Email |
-| --- | --- |
-| Super Admin | `admin@orbitdesk.test` |
-| HR Admin | `hr@orbitdesk.test` |
-| Manager | `manager@orbitdesk.test` |
-| Employee | `employee@orbitdesk.test` |
+| Role        | Email                     |
+| ----------- | ------------------------- |
+| Super Admin | `admin@orbitdesk.test`    |
+| HR Admin    | `hr@orbitdesk.test`       |
+| Manager     | `manager@orbitdesk.test`  |
+| Employee    | `employee@orbitdesk.test` |
 
 ## Phase 3 application shell
 
@@ -106,23 +106,23 @@ The frontend runs at `http://localhost:3000` and the backend at
 
 Backend (`backend/.env`):
 
-| Variable | Purpose |
-| --- | --- |
-| `NODE_ENV` | `development`, `test`, or `production` |
-| `PORT` | Express port; defaults to `4000` |
-| `DATABASE_URL` | Pooled PostgreSQL URL used by the application |
-| `DIRECT_URL` | Direct PostgreSQL URL used by Prisma migrations |
-| `FRONTEND_URL` | Allowed browser origin |
-| `LOG_LEVEL` | Pino logging level |
-| `JWT_SECRET` | Secret of at least 32 characters used to sign sessions |
-| `JWT_EXPIRES_IN` | JWT validity duration |
-| `COOKIE_NAME` | HTTP-only session cookie name |
-| `DEMO_AUTH_MODE` | Enables database-free demo login in development only |
+| Variable         | Purpose                                                |
+| ---------------- | ------------------------------------------------------ |
+| `NODE_ENV`       | `development`, `test`, or `production`                 |
+| `PORT`           | Express port; defaults to `4000`                       |
+| `DATABASE_URL`   | Pooled PostgreSQL URL used by the application          |
+| `DIRECT_URL`     | Direct PostgreSQL URL used by Prisma migrations        |
+| `FRONTEND_URL`   | Allowed browser origin                                 |
+| `LOG_LEVEL`      | Pino logging level                                     |
+| `JWT_SECRET`     | Secret of at least 32 characters used to sign sessions |
+| `JWT_EXPIRES_IN` | JWT validity duration                                  |
+| `COOKIE_NAME`    | HTTP-only session cookie name                          |
+| `DEMO_AUTH_MODE` | Enables database-free demo login in development only   |
 
 Frontend (`frontend/.env.local`):
 
-| Variable | Purpose |
-| --- | --- |
+| Variable              | Purpose                                  |
+| --------------------- | ---------------------------------------- |
 | `NEXT_PUBLIC_API_URL` | Public API base URL, including `/api/v1` |
 
 For Supabase, use its transaction-pooler connection for `DATABASE_URL` and
@@ -144,6 +144,33 @@ curl http://localhost:4000/api/v1/health
 ```
 
 Both endpoints return the standard `{ success, message, data }` envelope.
+
+## Phase 4 employee management
+
+- Supabase-backed employee, department, and designation records
+- Employee search, filters, sorting, pagination, profile view, add and edit
+- Activate/deactivate and recoverable soft deletion
+- Role-protected create, edit, status, and delete operations
+- 12 built-in avatars, initials avatars, color selection, and square-cropped uploads
+
+Employee endpoints are available under `/api/v1/employees`. To prepare a fresh
+database, run:
+
+```bash
+npm run db:deploy -w backend
+npm run db:seed -w backend
+```
+
+## Phase 5 departments and designations
+
+- Live organization structure with department and designation employee counts
+- Add, edit, search, and soft-delete departments
+- Add, edit, move, level, and soft-delete designations
+- Safe-delete rules prevent removal while employees or active child records exist
+- HR Admin and Super Admin protected write operations
+
+The management screen is available at `/dashboard/departments`, backed by the
+`/api/v1/organization` endpoints.
 
 ## Deployment targets
 
