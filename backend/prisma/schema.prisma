@@ -34,6 +34,23 @@ enum AvatarType {
   UPLOAD
 }
 
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  HALF_DAY
+  WORK_FROM_HOME
+  PAID_LEAVE
+  UNPAID_LEAVE
+  HOLIDAY
+  WEEKEND
+}
+
+enum CorrectionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model Company {
   id           String        @id @default(uuid()) @db.Uuid
   name         String
@@ -114,37 +131,39 @@ model Designation {
 }
 
 model Employee {
-  id             String         @id @default(uuid()) @db.Uuid
-  companyId      String         @db.Uuid
-  userId         String?        @unique @db.Uuid
-  departmentId   String         @db.Uuid
-  designationId  String         @db.Uuid
-  managerId      String?        @db.Uuid
+  id             String                 @id @default(uuid()) @db.Uuid
+  companyId      String                 @db.Uuid
+  userId         String?                @unique @db.Uuid
+  departmentId   String                 @db.Uuid
+  designationId  String                 @db.Uuid
+  managerId      String?                @db.Uuid
   employeeCode   String
   firstName      String
   lastName       String
   workEmail      String
   phone          String?
   joiningDate    DateTime
-  employmentType EmploymentType @default(FULL_TIME)
-  status         EmployeeStatus @default(ACTIVE)
+  employmentType EmploymentType         @default(FULL_TIME)
+  status         EmployeeStatus         @default(ACTIVE)
   location       String?
   dateOfBirth    DateTime?
   address        String?
   emergencyName  String?
   emergencyPhone String?
-  avatarType     AvatarType     @default(INITIALS)
+  avatarType     AvatarType             @default(INITIALS)
   avatarUrl      String?
   avatarKey      String?
-  avatarColor    String         @default("#10b981")
-  company        Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  user           User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
-  department     Department     @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  designation    Designation    @relation(fields: [designationId], references: [id], onDelete: Restrict)
-  manager        Employee?      @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
-  directReports  Employee[]     @relation("EmployeeManager")
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  avatarColor    String                 @default("#10b981")
+  company        Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user           User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  department     Department             @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  designation    Designation            @relation(fields: [designationId], references: [id], onDelete: Restrict)
+  manager        Employee?              @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
+  directReports  Employee[]             @relation("EmployeeManager")
+  attendance     Attendance[]
+  corrections    AttendanceCorrection[]
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
   deletedAt      DateTime?
 
   @@unique([companyId, employeeCode])
@@ -154,6 +173,53 @@ model Employee {
   @@index([designationId])
   @@index([managerId])
   @@map("employees")
+}
+
+model Attendance {
+  id                String                 @id @default(uuid()) @db.Uuid
+  companyId         String                 @db.Uuid
+  employeeId        String                 @db.Uuid
+  date              DateTime               @db.Date
+  checkIn           DateTime?
+  checkOut          DateTime?
+  totalMinutes      Int                    @default(0)
+  overtimeMinutes   Int                    @default(0)
+  lateMinutes       Int                    @default(0)
+  earlyLeaveMinutes Int                    @default(0)
+  status            AttendanceStatus       @default(PRESENT)
+  notes             String?
+  source            String                 @default("MANUAL")
+  employee          Employee               @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  corrections       AttendanceCorrection[]
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  @@unique([employeeId, date])
+  @@index([companyId, date, status])
+  @@index([employeeId, date])
+  @@map("attendance")
+}
+
+model AttendanceCorrection {
+  id                String           @id @default(uuid()) @db.Uuid
+  attendanceId      String           @db.Uuid
+  employeeId        String           @db.Uuid
+  requestedCheckIn  DateTime?
+  requestedCheckOut DateTime?
+  reason            String
+  status            CorrectionStatus @default(PENDING)
+  reviewerId        String?          @db.Uuid
+  reviewerComment   String?
+  reviewedAt        DateTime?
+  attendance        Attendance       @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+  employee          Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@index([employeeId, status])
+  @@index([attendanceId])
+  @@index([status, createdAt])
+  @@map("attendance_corrections")
 }
 
 model Role {

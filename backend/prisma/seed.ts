@@ -315,6 +315,99 @@ async function main() {
       },
     });
   }
+
+  const userEmployeeLinks = [
+    ["admin@orbitdesk.test", "OD-1001"],
+    ["hr@orbitdesk.test", "OD-1002"],
+    ["manager@orbitdesk.test", "OD-1003"],
+    ["employee@orbitdesk.test", "OD-1004"],
+  ] as const;
+  for (const [email, employeeCode] of userEmployeeLinks) {
+    const [user, employee] = await Promise.all([
+      prisma.user.findUniqueOrThrow({
+        where: { companyId_email: { companyId: company.id, email } },
+      }),
+      prisma.employee.findUniqueOrThrow({
+        where: {
+          companyId_employeeCode: { companyId: company.id, employeeCode },
+        },
+      }),
+    ]);
+    await prisma.employee.update({
+      where: { id: employee.id },
+      data: { userId: user.id },
+    });
+  }
+
+  const employees = await prisma.employee.findMany({
+    where: { companyId: company.id, deletedAt: null },
+    orderBy: { employeeCode: "asc" },
+  });
+  const current = new Date();
+  const year = current.getUTCFullYear();
+  const month = current.getUTCMonth();
+  const finalDay = Math.min(current.getUTCDate(), 20);
+  for (let dateNumber = 1; dateNumber <= finalDay; dateNumber += 1) {
+    const date = new Date(Date.UTC(year, month, dateNumber));
+    if (date.getUTCDay() === 0 || date.getUTCDay() === 6) continue;
+    for (const [index, employee] of employees.entries()) {
+      const absent = (dateNumber + index) % 13 === 0;
+      const halfDay = !absent && (dateNumber + index) % 11 === 0;
+      const workFromHome =
+        !absent && !halfDay && (dateNumber + index) % 7 === 0;
+      const checkIn = absent
+        ? null
+        : new Date(
+            Date.UTC(
+              year,
+              month,
+              dateNumber,
+              9,
+              20 + ((index * 7 + dateNumber) % 30),
+            ),
+          );
+      const checkOut = absent
+        ? null
+        : new Date(
+            Date.UTC(
+              year,
+              month,
+              dateNumber,
+              halfDay ? 14 : 18,
+              15 + ((index * 5) % 30),
+            ),
+          );
+      const totalMinutes =
+        checkIn && checkOut
+          ? Math.max(
+              0,
+              Math.round((checkOut.getTime() - checkIn.getTime()) / 60000),
+            )
+          : 0;
+      await prisma.attendance.upsert({
+        where: { employeeId_date: { employeeId: employee.id, date } },
+        update: {},
+        create: {
+          companyId: company.id,
+          employeeId: employee.id,
+          date,
+          checkIn,
+          checkOut,
+          totalMinutes,
+          overtimeMinutes: Math.max(0, totalMinutes - 540),
+          lateMinutes: checkIn ? Math.max(0, checkIn.getUTCMinutes() - 30) : 0,
+          status: absent
+            ? "ABSENT"
+            : halfDay
+              ? "HALF_DAY"
+              : workFromHome
+                ? "WORK_FROM_HOME"
+                : "PRESENT",
+          source: "SEED",
+        },
+      });
+    }
+  }
 }
 
 main()

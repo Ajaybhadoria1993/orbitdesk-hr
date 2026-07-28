@@ -172,6 +172,19 @@ npm run db:seed -w backend
 The management screen is available at `/dashboard/departments`, backed by the
 `/api/v1/organization` endpoints.
 
+## Phase 6 attendance management
+
+- Current-month daily attendance records and monthly pulse calendar
+- Employee check-in/check-out with working-time, late, early-leave, and overtime metrics
+- HR manual attendance updates with status and notes
+- Date range, department, employee, and status filters
+- Attendance correction requests with Manager/HR approval or rejection
+- Summary cards and client-side CSV report export
+
+The attendance workspace is available at `/dashboard/attendance`, backed by
+the `/api/v1/attendance` endpoints. The Phase 6 migration adds the `attendance`
+and `attendance_corrections` tables.
+
 ## Deployment targets
 
 - Frontend: Vercel or Netlify, with `frontend` as the root directory

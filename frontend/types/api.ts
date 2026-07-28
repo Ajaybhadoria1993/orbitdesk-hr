@@ -92,3 +92,60 @@ export interface OrganizationDepartment {
   _count: { employees: number; designations: number };
   designations: OrganizationDesignation[];
 }
+
+export type AttendanceStatus =
+  | "PRESENT"
+  | "ABSENT"
+  | "HALF_DAY"
+  | "WORK_FROM_HOME"
+  | "PAID_LEAVE"
+  | "UNPAID_LEAVE"
+  | "HOLIDAY"
+  | "WEEKEND";
+
+export interface AttendanceRecord {
+  id: string;
+  employeeId: string;
+  date: string;
+  checkIn: string | null;
+  checkOut: string | null;
+  totalMinutes: number;
+  overtimeMinutes: number;
+  lateMinutes: number;
+  earlyLeaveMinutes: number;
+  status: AttendanceStatus;
+  notes: string | null;
+  source: string;
+  employee: {
+    id: string;
+    employeeCode: string;
+    firstName: string;
+    lastName: string;
+    avatarType: AvatarType;
+    avatarUrl: string | null;
+    avatarKey: string | null;
+    avatarColor: string;
+    department: { id: string; name: string };
+    designation: { name: string };
+  };
+}
+
+export interface AttendanceCorrection {
+  id: string;
+  reason: string;
+  requestedCheckIn: string | null;
+  requestedCheckOut: string | null;
+  createdAt: string;
+  employee: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    employeeCode: string;
+  };
+  attendance: {
+    id: string;
+    date: string;
+    checkIn: string | null;
+    checkOut: string | null;
+  };
+}
