@@ -149,3 +149,41 @@ export interface AttendanceCorrection {
     checkOut: string | null;
   };
 }
+
+export type LeaveRequestStatus =
+  "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+
+export interface LeaveType {
+  id: string;
+  name: string;
+  code: string;
+  color: string;
+  annualAllowance: number;
+  isPaid: boolean;
+  requiresDocument: boolean;
+}
+
+export interface LeaveBalance {
+  id: string;
+  allocated: number;
+  used: number;
+  pending: number;
+  leaveType: LeaveType;
+}
+
+export interface LeaveRequest {
+  id: string;
+  employeeId: string;
+  startDate: string;
+  endDate: string;
+  days: number;
+  isHalfDay: boolean;
+  reason: string;
+  attachmentName: string | null;
+  attachmentUrl: string | null;
+  status: LeaveRequestStatus;
+  reviewerComment: string | null;
+  createdAt: string;
+  employee: AttendanceRecord["employee"];
+  leaveType: LeaveType;
+}

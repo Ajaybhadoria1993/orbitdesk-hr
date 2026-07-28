@@ -583,6 +583,22 @@ header.sticky button {
   box-shadow: 0 26px 70px -44px rgb(16 185 129 / 0.85);
 }
 
+.leave-hero {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  overflow: hidden;
+  border-radius: 2rem;
+  padding: 1.75rem;
+  color: white;
+  background:
+    radial-gradient(circle at 82% 0%, rgb(196 181 253 / 0.36), transparent 19rem),
+    radial-gradient(circle at 15% 110%, rgb(45 212 191 / 0.23), transparent 22rem),
+    linear-gradient(125deg, #0a0d1d, #211643 58%, #12333a);
+  box-shadow: 0 26px 70px -44px rgb(139 92 246 / 0.85);
+}
+
 .attendance-action {
   display: inline-flex;
   align-items: center;
@@ -619,7 +635,8 @@ header.sticky button {
 @media (max-width: 720px) {
   .employee-hero,
   .organization-hero,
-  .attendance-hero {
+  .attendance-hero,
+  .leave-hero {
     align-items: stretch;
     flex-direction: column;
   }

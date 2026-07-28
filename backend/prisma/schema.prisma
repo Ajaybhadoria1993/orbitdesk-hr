@@ -51,6 +51,13 @@ enum CorrectionStatus {
   REJECTED
 }
 
+enum LeaveRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
 model Company {
   id           String        @id @default(uuid()) @db.Uuid
   name         String
@@ -60,6 +67,7 @@ model Company {
   departments  Department[]
   designations Designation[]
   employees    Employee[]
+  leaveTypes   LeaveType[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   deletedAt    DateTime?
@@ -162,6 +170,8 @@ model Employee {
   directReports  Employee[]             @relation("EmployeeManager")
   attendance     Attendance[]
   corrections    AttendanceCorrection[]
+  leaveBalances  LeaveBalance[]
+  leaveRequests  LeaveRequest[]
   createdAt      DateTime               @default(now())
   updatedAt      DateTime               @updatedAt
   deletedAt      DateTime?
@@ -173,6 +183,72 @@ model Employee {
   @@index([designationId])
   @@index([managerId])
   @@map("employees")
+}
+
+model LeaveType {
+  id               String         @id @default(uuid()) @db.Uuid
+  companyId        String         @db.Uuid
+  name             String
+  code             String
+  color            String         @default("#10b981")
+  annualAllowance  Float          @default(0)
+  isPaid           Boolean        @default(true)
+  requiresDocument Boolean        @default(false)
+  isActive         Boolean        @default(true)
+  company          Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  balances         LeaveBalance[]
+  requests         LeaveRequest[]
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@unique([companyId, code])
+  @@index([companyId, isActive])
+  @@map("leave_types")
+}
+
+model LeaveBalance {
+  id          String    @id @default(uuid()) @db.Uuid
+  employeeId  String    @db.Uuid
+  leaveTypeId String    @db.Uuid
+  year        Int
+  allocated   Float
+  used        Float     @default(0)
+  pending     Float     @default(0)
+  employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveType   LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([employeeId, leaveTypeId, year])
+  @@index([employeeId, year])
+  @@map("leave_balances")
+}
+
+model LeaveRequest {
+  id              String             @id @default(uuid()) @db.Uuid
+  companyId       String             @db.Uuid
+  employeeId      String             @db.Uuid
+  leaveTypeId     String             @db.Uuid
+  startDate       DateTime           @db.Date
+  endDate         DateTime           @db.Date
+  days            Float
+  isHalfDay       Boolean            @default(false)
+  reason          String
+  attachmentName  String?
+  attachmentUrl   String?
+  status          LeaveRequestStatus @default(PENDING)
+  reviewerId      String?            @db.Uuid
+  reviewerComment String?
+  reviewedAt      DateTime?
+  employee        Employee           @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveType       LeaveType          @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([companyId, status, startDate])
+  @@index([employeeId, createdAt])
+  @@index([leaveTypeId])
+  @@map("leave_requests")
 }
 
 model Attendance {

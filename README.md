@@ -185,6 +185,20 @@ The attendance workspace is available at `/dashboard/attendance`, backed by
 the `/api/v1/attendance` endpoints. The Phase 6 migration adds the `attendance`
 and `attendance_corrections` tables.
 
+## Phase 7 leave management
+
+- Seven configurable leave types with annual employee balances
+- Employee leave applications, half-day requests, reasons, and small attachments
+- Available, used, and pending balance tracking
+- Leave history with pending, approved, rejected, and cancelled states
+- Manager/HR approval and rejection comments
+- Department/status filters and approved team leave calendar
+- Overlap, working-day, and insufficient-balance validation
+
+The leave workspace is available at `/dashboard/leaves`, backed by the
+`/api/v1/leaves` endpoints. The Phase 7 migration adds `leave_types`,
+`leave_balances`, and `leave_requests`.
+
 ## Deployment targets
 
 - Frontend: Vercel or Netlify, with `frontend` as the root directory

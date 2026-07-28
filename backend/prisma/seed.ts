@@ -408,6 +408,140 @@ async function main() {
       });
     }
   }
+
+  const leaveTypeSeeds = [
+    {
+      name: "Casual Leave",
+      code: "CL",
+      color: "#10b981",
+      annualAllowance: 12,
+      isPaid: true,
+    },
+    {
+      name: "Sick Leave",
+      code: "SL",
+      color: "#ef4444",
+      annualAllowance: 10,
+      isPaid: true,
+      requiresDocument: true,
+    },
+    {
+      name: "Earned Leave",
+      code: "EL",
+      color: "#3b82f6",
+      annualAllowance: 15,
+      isPaid: true,
+    },
+    {
+      name: "Unpaid Leave",
+      code: "UL",
+      color: "#f97316",
+      annualAllowance: 0,
+      isPaid: false,
+    },
+    {
+      name: "Maternity Leave",
+      code: "ML",
+      color: "#ec4899",
+      annualAllowance: 180,
+      isPaid: true,
+    },
+    {
+      name: "Paternity Leave",
+      code: "PL",
+      color: "#8b5cf6",
+      annualAllowance: 15,
+      isPaid: true,
+    },
+    {
+      name: "Work From Home",
+      code: "WFH",
+      color: "#06b6d4",
+      annualAllowance: 24,
+      isPaid: true,
+    },
+  ];
+  const leaveTypes = [];
+  for (const item of leaveTypeSeeds) {
+    leaveTypes.push(
+      await prisma.leaveType.upsert({
+        where: { companyId_code: { companyId: company.id, code: item.code } },
+        update: { ...item, isActive: true },
+        create: { companyId: company.id, ...item },
+      }),
+    );
+  }
+  const leaveYear = current.getUTCFullYear();
+  for (const employee of employees) {
+    for (const leaveType of leaveTypes) {
+      await prisma.leaveBalance.upsert({
+        where: {
+          employeeId_leaveTypeId_year: {
+            employeeId: employee.id,
+            leaveTypeId: leaveType.id,
+            year: leaveYear,
+          },
+        },
+        update: { allocated: leaveType.annualAllowance, used: 0, pending: 0 },
+        create: {
+          employeeId: employee.id,
+          leaveTypeId: leaveType.id,
+          year: leaveYear,
+          allocated: leaveType.annualAllowance,
+        },
+      });
+    }
+  }
+  await prisma.leaveRequest.deleteMany({
+    where: { companyId: company.id, reason: { startsWith: "[SEED]" } },
+  });
+  const seededStatuses = ["PENDING", "APPROVED", "REJECTED"] as const;
+  for (let index = 0; index < 15; index += 1) {
+    const employee = employees[index % employees.length]!;
+    const leaveType = leaveTypes[index % 4]!;
+    const startDate = new Date(
+      Date.UTC(leaveYear, (month + 10) % 12, 2 + index),
+    );
+    const status = seededStatuses[index % seededStatuses.length]!;
+    const request = await prisma.leaveRequest.create({
+      data: {
+        companyId: company.id,
+        employeeId: employee.id,
+        leaveTypeId: leaveType.id,
+        startDate,
+        endDate: startDate,
+        days: index % 5 === 0 ? 0.5 : 1,
+        isHalfDay: index % 5 === 0,
+        reason: `[SEED] ${index % 3 === 0 ? "Personal appointment" : index % 3 === 1 ? "Family commitment" : "Rest and recovery"}`,
+        status,
+        reviewedAt: status === "PENDING" ? null : new Date(),
+        reviewerComment:
+          status === "APPROVED"
+            ? "Approved for demo"
+            : status === "REJECTED"
+              ? "Coverage required"
+              : null,
+      },
+    });
+    const balance = await prisma.leaveBalance.findUniqueOrThrow({
+      where: {
+        employeeId_leaveTypeId_year: {
+          employeeId: employee.id,
+          leaveTypeId: leaveType.id,
+          year: leaveYear,
+        },
+      },
+    });
+    await prisma.leaveBalance.update({
+      where: { id: balance.id },
+      data:
+        request.status === "PENDING"
+          ? { pending: { increment: request.days } }
+          : request.status === "APPROVED"
+            ? { used: { increment: request.days } }
+            : {},
+    });
+  }
 }
 
 main()
